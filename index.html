@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Утренний поток — TMA</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- При подключении Adsgram раскомментируйте скрипт ниже и укажите ваш blockId в конфиге: -->
+  <!-- <script src="https://sad.adsgram.ai/js/sad.min.js"></script> -->
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #111318);
+      --card: var(--tg-theme-secondary-bg-color, #1b1f27);
+      --card-2: #242a36;
+      --text: var(--tg-theme-text-color, #f3f5f8);
+      --muted: var(--tg-theme-hint-color, #9aa3b2);
+      --accent: var(--tg-theme-button-color, #3b82f6);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+      --border: rgba(148, 163, 184, 0.2);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .brand { font-size: 17px; font-weight: 700; }
+    .user-chip { font-size: 12px; color: var(--muted); }
+
+    .icon-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 4px 0 14px;
+      line-height: 1.45;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px;
+    }
+
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+    .stage-list { display: grid; gap: 9px; margin-bottom: 14px; }
+
+    .stage-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-card.locked { opacity: 0.55; }
+    .stage-title { font-weight: 700; font-size: 14px; }
+    .stage-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .goal-box, .order-card, .modal-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .goal-row, .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .drink-name { font-size: 18px; font-weight: 700; }
+    .drink-pay { font-size: 15px; font-weight: 700; color: var(--ok); }
+
+    .bar {
+      height: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .bar > div {
+      height: 100%;
+      width: 100%;
+      background: var(--ok);
+      transition: width 0.1s linear, background-color 0.2s ease;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+
+    button.primary {
+      grid-column: 1 / -1;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 0;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.action {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .row-btns { display: flex; gap: 9px; }
+    .row-btns > button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <div class="brand">☕ Утренний поток</div>
+        <div class="user-chip" id="userChip">Режим предпросмотра</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="icon-btn" id="soundBtn">Звук: Вкл</button>
+        <button class="icon-btn" id="menuBtn" style="display:none;">Меню</button>
+      </div>
+    </div>
+
+    <section class="screen active" id="menuScreen">
+      <div class="subtitle">
+        Выдавайте заказы до истечения шкалы клиента, выполняйте план смены и открывайте новые локации. Прогресс сохраняется в облаке Telegram.
+      </div>
+
+      <div class="hud" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="stat">
+          <div class="stat-label">Касса</div>
+          <div class="stat-val" id="menuCoins">0 ₽</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Машина</div>
+          <div class="stat-val" id="menuMachine">Ур. 1</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Этапы</div>
+          <div class="stat-val" id="menuStages">1 / 3</div>
+        </div>
+      </div>
+
+      <div class="stage-list" id="stageList"></div>
+
+      <div class="row-btns">
+        <button class="action" id="menuUpgradeBtn">Улучшить машину</button>
+        <button class="action" id="menuAdBtn">Бонус +80 ₽ (реклама)</button>
+      </div>
+    </section>
+
+    <section class="screen" id="gameScreen">
+      <div class="hud">
+        <div class="stat">
+          <div class="stat-label">Время</div>
+          <div class="stat-val" id="shiftTimer">45с</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Выручка</div>
+          <div class="stat-val" id="shiftEarned">0 ₽</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Репутация</div>
+          <div class="stat-val" id="shiftRep">100%</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Касса</div>
+          <div class="stat-val" id="shiftCoins">0 ₽</div>
+        </div>
+      </div>
+
+      <div class="goal-box">
+        <div class="goal-row">
+          <span id="stageLabel">Этап 1</span>
+          <span id="goalText">План: 0 / 220 ₽</span>
+        </div>
+        <div class="bar" style="margin-top:6px; height:6px;">
+          <div id="goalBar" style="background: var(--accent); width: 0%;"></div>
+        </div>
+      </div>
+
+      <div class="order-card">
+        <div class="order-top">
+          <div class="drink-name" id="drinkName">Эспрессо</div>
+          <div class="drink-pay" id="drinkPay">+30 ₽</div>
+        </div>
+        <div class="bar"><div id="patienceBar"></div></div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="serveBtn">Выдать заказ</button>
+        <button class="action" id="inShiftUpgradeBtn">Апгрейд (80 ₽)</button>
+        <button class="action" id="inShiftAdBtn">Бонус +60 ₽ (реклама)</button>
+      </div>
+
+      <div class="footer-row">
+        <span id="statusLog">Смена началась.</span>
+        <span id="bonusMult">Доход x1.0</span>
+      </div>
+    </section>
+
+    <section class="screen" id="resultScreen">
+      <div class="modal-box">
+        <div class="drink-name" id="resultTitle" style="margin-bottom:8px;">Итог смены</div>
+        <div class="subtitle" id="resultDesc" style="margin:0 0 14px;"></div>
+        <div class="row-btns">
+          <button class="action" id="retryBtn">Повторить</button>
+          <button class="primary" id="backMenuBtn" style="grid-column:auto; padding:11px; font-size:13px;">В меню</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ADS_CONFIG = {
+      // Вставьте ваш blockId от Adsgram (например, "1234") для реального показа rewarded-рекламы.
+      // Если оставить null, кнопка сработает в тестовом режиме начисления награды.
+      adsgramBlockId: null
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const user = tg?.initDataUnsafe?.user;
+    document.getElementById("userChip").textContent = user
+      ? `Игрок: ${user.first_name}${user.username ? ` (@${user.username})` : ""}`
+      : "Браузер / предпросмотр TMA";
+
+    const SAVE_KEY = "morning_flow_tma_v1";
+    const STAGES = [
+      {
+        id: 1,
+        name: "1. Уличный киоск у метро",
+        duration: 45,
+        goal: 220,
+        patienceMult: 1.0,
+        drinks: [
+          { name: "Эспрессо", base: 30, time: 4400 },
+          { name: "Американо", base: 38, time: 5000 },
+          { name: "Капучино", base: 48, time: 5800 }
+        ]
+      },
+      {
+        id: 2,
+        name: "2. Бизнес-центр «Квартал»",
+        duration: 50,
+        goal: 420,
+        patienceMult: 0.9,
+        drinks: [
+          { name: "Капучино", base: 52, time: 4800 },
+          { name: "Латте с сиропом", base: 65, time: 5400 },
+          { name: "Флэт уайт", base: 75, time: 5800 }
+        ]
+      },
+      {
+        id: 3,
+        name: "3. Центральный вокзал",
+        duration: 55,
+        goal: 700,
+        patienceMult: 0.82,
+        drinks: [
+          { name: "Латте с сиропом", base: 75, time: 4500 },
+          { name: "Флэт уайт", base: 88, time: 4800 },
+          { name: "Раф цитрусовый", base: 105, time: 5300 }
+        ]
+      }
+    ];
+
+    const defaultSave = () => ({
+      coins: 0,
+      machineLevel: 1,
+      unlockedStage: 1,
+      soundOn: true
+    });
+
+    let save = defaultSave();
+    try {
+      const local = localStorage.getItem(SAVE_KEY);
+      if (local) save = { ...defaultSave(), ...JSON.parse(local) };
+    } catch {}
+
+    function haptic(style = "light") {
+      try {
+        tg?.HapticFeedback?.impactOccurred(style);
+      } catch {}
+    }
+
+    function saveProgress() {
+      const serialized = JSON.stringify(save);
+      try { localStorage.setItem(SAVE_KEY, serialized); } catch {}
+      if (tg?.CloudStorage?.setItem) {
+        tg.CloudStorage.setItem(SAVE_KEY, serialized, () => {});
+      }
+    }
+
+    function loadCloudProgress(cb) {
+      if (tg?.CloudStorage?.getItem) {
+        tg.CloudStorage.getItem(SAVE_KEY, (err, value) => {
+          if (!err && value) {
+            try {
+              const parsed = JSON.parse(value);
+              save = { ...defaultSave(), ...parsed };
+              try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+            } catch {}
+          }
+          cb();
+        });
+      } else {
+        cb();
+      }
+    }
+
+    let audioCtx = null;
+    function playTone(type) {
+      if (!save.soundOn) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const map = {
+        serve: [520, 780, 0.11],
+        miss: [230, 125, 0.18],
+        upgrade: [440, 680, 0.17],
+        win: [523, 784, 0.28]
+      };
+      const [f1, f2, dur] = map[type] || [440, 550, 0.1];
+      osc.type = type === "miss" ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(f1, now);
+      osc.frequency.exponentialRampToValueAtTime(f2, now + dur * 0.85);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    // Рекламный провайдер (Adsgram -> fallback для теста)
+    let adController = null;
+    if (ADS_CONFIG.adsgramBlockId && window.Adsgram?.init) {
+      adController = window.Adsgram.init({ blockId: String(ADS_CONFIG.adsgramBlockId) });
+    }
+
+    let adCooldown = 0;
+    let adBusy = false;
+
+    async function triggerRewardedAd(rewardAmount, contextLabel) {
+      if (adCooldown > 0 || adBusy) return;
+      adBusy = true;
+      updateAdButtons();
+
+      try {
+        if (adController) {
+          await adController.show();
+        }
+        save.coins += rewardAmount;
+        if (running) shiftEarned += rewardAmount;
+        adCooldown = 20;
+        saveProgress();
+        haptic("medium");
+        playTone("upgrade");
+
+        const msg = adController
+          ? `Награда за просмотр рекламы: +${rewardAmount} ₽ (${contextLabel}).`
+          : `Тестовый бонус (без подключённого blockId): +${rewardAmount} ₽ (${contextLabel}).`;
+
+        if (running) {
+          document.getElementById("statusLog").textContent = msg;
+          renderGame();
+        } else {
+          renderMenu();
+        }
+      } catch {
+        if (running) {
+          document.getElementById("statusLog").textContent = "Просмотр рекламы не завершён — награда не начислена.";
+        }
+      } finally {
+        adBusy = false;
+        updateAdButtons();
+      }
+    }
+
+    function updateAdButtons() {
+      const menuAdBtn = document.getElementById("menuAdBtn");
+      const shiftAdBtn = document.getElementById("inShiftAdBtn");
+      const labelMenu = adCooldown > 0 ? `Реклама через ${Math.ceil(adCooldown)}с` : "Бонус +80 ₽ (реклама)";
+      const labelShift = adCooldown > 0 ? `Реклама через ${Math.ceil(adCooldown)}с` : "Бонус +60 ₽ (реклама)";
+      menuAdBtn.textContent = labelMenu;
+      shiftAdBtn.textContent = labelShift;
+      menuAdBtn.disabled = adCooldown > 0 || adBusy;
+      shiftAdBtn.disabled = adCooldown > 0 || adBusy;
+    }
+
+    let activeStage = STAGES[0];
+    let shiftEarned = 0;
+    let rep = 100;
+    let timeRemaining = 45;
+    let order = null;
+    let patienceLeft = 1;
+    let patienceMax = 1;
+    let loopId = null;
+    let running = false;
+
+    const menuScreen = document.getElementById("menuScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const resultScreen = document.getElementById("resultScreen");
+    const menuBtn = document.getElementById("menuBtn");
+
+    function getMult() { return +(1 + (save.machineLevel - 1) * 0.25).toFixed(2); }
+    function getUpgradeCost() { return 80 * save.machineLevel; }
+
+    function showScreen(screen) {
+      [menuScreen, gameScreen, resultScreen].forEach((s) => s.classList.remove("active"));
+      screen.classList.add("active");
+      menuBtn.style.display = screen === gameScreen ? "inline-block" : "none";
+
+      if (tg?.BackButton) {
+        if (screen === menuScreen) tg.BackButton.hide();
+        else tg.BackButton.show();
+      }
+    }
+
+    function renderMenu() {
+      document.getElementById("menuCoins").textContent = `${save.coins} ₽`;
+      document.getElementById("menuMachine").textContent = `Ур. ${save.machineLevel}`;
+      document.getElementById("menuStages").textContent = `${save.unlockedStage} / ${STAGES.length}`;
+      document.getElementById("soundBtn").textContent = `Звук: ${save.soundOn ? "Вкл" : "Выкл"}`;
+
+      const list = document.getElementById("stageList");
+      list.innerHTML = "";
+      STAGES.forEach((st) => {
+        const unlocked = st.id <= save.unlockedStage;
+        const row = document.createElement("div");
+        row.className = `stage-card ${unlocked ? "" : "locked"}`;
+        row.innerHTML = `
+          <div>
+            <div class="stage-title">${st.name}</div>
+            <div class="stage-meta">${st.duration} сек · План ${st.goal} ₽</div>
+          </div>
+          <button class="icon-btn" ${unlocked ? "" : "disabled"}>${unlocked ? "Играть" : "Закрыто"}</button>
+        `;
+        if (unlocked) row.querySelector("button").addEventListener("click", () => startStage(st.id));
+        list.appendChild(row);
+      });
+
+      const upgBtn = document.getElementById("menuUpgradeBtn");
+      upgBtn.textContent = `Апгрейд (${getUpgradeCost()} ₽)`;
+      upgBtn.disabled = save.coins < getUpgradeCost();
+      updateAdButtons();
+    }
+
+    function pickOrder() {
+      const pool = activeStage.drinks;
+      const item = pool[Math.floor(Math.random() * pool.length)];
+      patienceMax = Math.round(item.time * activeStage.patienceMult);
+      patienceLeft = patienceMax;
+      order = { name: item.name, pay: Math.round(item.base * getMult()) };
+    }
+
+    function startStage(id) {
+      activeStage = STAGES.find((s) => s.id === id) || STAGES[0];
+      shiftEarned = 0;
+      rep = 100;
+      timeRemaining = activeStage.duration;
+      running = true;
+      pickOrder();
+      showScreen(gameScreen);
+      document.getElementById("statusLog").textContent = "Смена началась!";
+      renderGame();
+
+      clearInterval(loopId);
+      loopId = setInterval(() => {
+        if (!running) return;
+        timeRemaining = Math.max(0, +(timeRemaining - 0.1).toFixed(1));
+        if (adCooldown > 0) {
+          adCooldown = Math.max(0, +(adCooldown - 0.1).toFixed(1));
+          updateAdButtons();
+        }
+        patienceLeft -= 100;
+
+        if (patienceLeft <= 0) {
+          rep = Math.max(0, rep - 20);
+          haptic("heavy");
+          playTone("miss");
+          document.getElementById("statusLog").textContent = `Клиент ушёл (${order.name}). Репутация -20%.`;
+          pickOrder();
+        }
+
+        if (rep <= 0 || timeRemaining <= 0) {
+          finishShift();
+          return;
+        }
+        renderGame();
+      }, 100);
+    }
+
+    function finishShift() {
+      running = false;
+      clearInterval(loopId);
+      const passed = rep > 0 && shiftEarned >= activeStage.goal;
+      let openedNext = false;
+      if (passed && activeStage.id === save.unlockedStage && activeStage.id < STAGES.length) {
+        save.unlockedStage += 1;
+        openedNext = true;
+        saveProgress();
+      }
+      playTone(passed ? "win" : "miss");
+      document.getElementById("resultTitle").textContent = passed ? "План выполнен!" : "Смена не засчитана";
+      document.getElementById("resultDesc").textContent =
+        `Выручка: ${shiftEarned} ₽ из ${activeStage.goal} ₽. Репутация: ${rep}%.` +
+        (openedNext ? " Открыт следующий этап!" : "");
+      showScreen(resultScreen);
+    }
+
+    function renderGame() {
+      document.getElementById("shiftTimer").textContent = `${Math.ceil(timeRemaining)}с`;
+      document.getElementById("shiftEarned").textContent = `${shiftEarned} ₽`;
+      document.getElementById("shiftRep").textContent = `${rep}%`;
+      document.getElementById("shiftCoins").textContent = `${save.coins} ₽`;
+
+      document.getElementById("stageLabel").textContent = activeStage.name;
+      document.getElementById("goalText").textContent = `План: ${shiftEarned} / ${activeStage.goal} ₽`;
+      document.getElementById("goalBar").style.width = `${Math.min(100, (shiftEarned / activeStage.goal) * 100)}%`;
+
+      document.getElementById("drinkName").textContent = order.name;
+      document.getElementById("drinkPay").textContent = `+${order.pay} ₽`;
+
+      const pPct = Math.max(0, (patienceLeft / patienceMax) * 100);
+      const pBar = document.getElementById("patienceBar");
+      pBar.style.width = `${pPct}%`;
+      pBar.style.background = pPct > 45 ? "var(--ok)" : pPct > 22 ? "var(--warn)" : "var(--bad)";
+
+      const upgBtn = document.getElementById("inShiftUpgradeBtn");
+      upgBtn.textContent = `Апгрейд (${getUpgradeCost()} ₽)`;
+      upgBtn.disabled = save.coins < getUpgradeCost();
+      document.getElementById("bonusMult").textContent = `Машина ур.${save.machineLevel} (x${getMult()})`;
+      updateAdButtons();
+    }
+
+    function buyUpgrade() {
+      const cost = getUpgradeCost();
+      if (save.coins < cost) return;
+      save.coins -= cost;
+      save.machineLevel += 1;
+      saveProgress();
+      haptic("medium");
+      playTone("upgrade");
+      if (running) {
+        const baseDrink = activeStage.drinks.find((d) => d.name === order.name);
+        if (baseDrink) order.pay = Math.round(baseDrink.base * getMult());
+        document.getElementById("statusLog").textContent = `Машина улучшена до ур. ${save.machineLevel}!`;
+        renderGame();
+      } else {
+        renderMenu();
+      }
+    }
+
+    document.getElementById("serveBtn").addEventListener("click", () => {
+      if (!running || !order) return;
+      save.coins += order.pay;
+      shiftEarned += order.pay;
+      saveProgress();
+      haptic("light");
+      playTone("serve");
+      document.getElementById("statusLog").textContent = `Выдан «${order.name}»: +${order.pay} ₽`;
+      pickOrder();
+      renderGame();
+    });
+
+    document.getElementById("inShiftUpgradeBtn").addEventListener("click", buyUpgrade);
+    document.getElementById("menuUpgradeBtn").addEventListener("click", buyUpgrade);
+
+    document.getElementById("menuAdBtn").addEventListener("click", () => triggerRewardedAd(80, "меню"));
+    document.getElementById("inShiftAdBtn").addEventListener("click", () => triggerRewardedAd(60, "смена"));
+
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      save.soundOn = !save.soundOn;
+      saveProgress();
+      document.getElementById("soundBtn").textContent = `Звук: ${save.soundOn ? "Вкл" : "Выкл"}`;
+      if (save.soundOn) playTone("serve");
+    });
+
+    function goMenu() {
+      running = false;
+      clearInterval(loopId);
+      renderMenu();
+      showScreen(menuScreen);
+    }
+
+    menuBtn.addEventListener("click", goMenu);
+    document.getElementById("backMenuBtn").addEventListener("click", goMenu);
+    document.getElementById("retryBtn").addEventListener("click", () => startStage(activeStage.id));
+    tg?.BackButton?.onClick(() => {
+      if (running || resultScreen.classList.contains("active")) goMenu();
+    });
+
+    loadCloudProgress(() => renderMenu());
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Утренний поток — TMA</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- При подключении Adsgram раскомментируйте скрипт ниже и укажите ваш blockId в конфиге: -->
+  <!-- <script src="https://sad.adsgram.ai/js/sad.min.js"></script> -->
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #111318);
+      --card: var(--tg-theme-secondary-bg-color, #1b1f27);
+      --card-2: #242a36;
+      --text: var(--tg-theme-text-color, #f3f5f8);
+      --muted: var(--tg-theme-hint-color, #9aa3b2);
+      --accent: var(--tg-theme-button-color, #3b82f6);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+      --border: rgba(148, 163, 184, 0.2);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .brand { font-size: 17px; font-weight: 700; }
+    .user-chip { font-size: 12px; color: var(--muted); }
+
+    .icon-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 4px 0 14px;
+      line-height: 1.45;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px;
+    }
+
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+    .stage-list { display: grid; gap: 9px; margin-bottom: 14px; }
+
+    .stage-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stage-card.locked { opacity: 0.55; }
+    .stage-title { font-weight: 700; font-size: 14px; }
+    .stage-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .goal-box, .order-card, .modal-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .goal-row, .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .drink-name { font-size: 18px; font-weight: 700; }
+    .drink-pay { font-size: 15px; font-weight: 700; color: var(--ok); }
+
+    .bar {
+      height: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .bar > div {
+      height: 100%;
+      width: 100%;
+      background: var(--ok);
+      transition: width 0.1s linear, background-color 0.2s ease;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+
+    button.primary {
+      grid-column: 1 / -1;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 0;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.action {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .row-btns { display: flex; gap: 9px; }
+    .row-btns > button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <div class="brand">☕ Утренний поток</div>
+        <div class="user-chip" id="userChip">Режим предпросмотра</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="icon-btn" id="soundBtn">Звук: Вкл</button>
+        <button class="icon-btn" id="menuBtn" style="display:none;">Меню</button>
+      </div>
+    </div>
+
+    <section class="screen active" id="menuScreen">
+      <div class="subtitle">
+        Выдавайте заказы до истечения шкалы клиента, выполняйте план смены и открывайте новые локации. Прогресс сохраняется в облаке Telegram.
+      </div>
+
+      <div class="hud" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="stat">
+          <div class="stat-label">Касса</div>
+          <div class="stat-val" id="menuCoins">0 ₽</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Машина</div>
+          <div class="stat-val" id="menuMachine">Ур. 1</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Этапы</div>
+          <div class="stat-val" id="menuStages">1 / 3</div>
+        </div>
+      </div>
+
+      <div class="stage-list" id="stageList"></div>
+
+      <div class="row-btns">
+        <button class="action" id="menuUpgradeBtn">Улучшить машину</button>
+        <button class="action" id="menuAdBtn">Бонус +80 ₽ (реклама)</button>
+      </div>
+    </section>
+
+    <section class="screen" id="gameScreen">
+      <div class="hud">
+        <div class="stat">
+          <div class="stat-label">Время</div>
+          <div class="stat-val" id="shiftTimer">45с</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Выручка</div>
+          <div class="stat-val" id="shiftEarned">0 ₽</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Репутация</div>
+          <div class="stat-val" id="shiftRep">100%</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Касса</div>
+          <div class="stat-val" id="shiftCoins">0 ₽</div>
+        </div>
+      </div>
+
+      <div class="goal-box">
+        <div class="goal-row">
+          <span id="stageLabel">Этап 1</span>
+          <span id="goalText">План: 0 / 220 ₽</span>
+        </div>
+        <div class="bar" style="margin-top:6px; height:6px;">
+          <div id="goalBar" style="background: var(--accent); width: 0%;"></div>
+        </div>
+      </div>
+
+      <div class="order-card">
+        <div class="order-top">
+          <div class="drink-name" id="drinkName">Эспрессо</div>
+          <div class="drink-pay" id="drinkPay">+30 ₽</div>
+        </div>
+        <div class="bar"><div id="patienceBar"></div></div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="serveBtn">Выдать заказ</button>
+        <button class="action" id="inShiftUpgradeBtn">Апгрейд (80 ₽)</button>
+        <button class="action" id="inShiftAdBtn">Бонус +60 ₽ (реклама)</button>
+      </div>
+
+      <div class="footer-row">
+        <span id="statusLog">Смена началась.</span>
+        <span id="bonusMult">Доход x1.0</span>
+      </div>
+    </section>
+
+    <section class="screen" id="resultScreen">
+      <div class="modal-box">
+        <div class="drink-name" id="resultTitle" style="margin-bottom:8px;">Итог смены</div>
+        <div class="subtitle" id="resultDesc" style="margin:0 0 14px;"></div>
+        <div class="row-btns">
+          <button class="action" id="retryBtn">Повторить</button>
+          <button class="primary" id="backMenuBtn" style="grid-column:auto; padding:11px; font-size:13px;">В меню</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ADS_CONFIG = {
+      // Вставьте ваш blockId от Adsgram (например, "1234") для реального показа rewarded-рекламы.
+      // Если оставить null, кнопка сработает в тестовом режиме начисления награды.
+      adsgramBlockId: null
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const user = tg?.initDataUnsafe?.user;
+    document.getElementById("userChip").textContent = user
+      ? `Игрок: ${user.first_name}${user.username ? ` (@${user.username})` : ""}`
+      : "Браузер / предпросмотр TMA";
+
+    const SAVE_KEY = "morning_flow_tma_v1";
+    const STAGES = [
+      {
+        id: 1,
+        name: "1. Уличный киоск у метро",
+        duration: 45,
+        goal: 220,
+        patienceMult: 1.0,
+        drinks: [
+          { name: "Эспрессо", base: 30, time: 4400 },
+          { name: "Американо", base: 38, time: 5000 },
+          { name: "Капучино", base: 48, time: 5800 }
+        ]
+      },
+      {
+        id: 2,
+        name: "2. Бизнес-центр «Квартал»",
+        duration: 50,
+        goal: 420,
+        patienceMult: 0.9,
+        drinks: [
+          { name: "Капучино", base: 52, time: 4800 },
+          { name: "Латте с сиропом", base: 65, time: 5400 },
+          { name: "Флэт уайт", base: 75, time: 5800 }
+        ]
+      },
+      {
+        id: 3,
+        name: "3. Центральный вокзал",
+        duration: 55,
+        goal: 700,
+        patienceMult: 0.82,
+        drinks: [
+          { name: "Латте с сиропом", base: 75, time: 4500 },
+          { name: "Флэт уайт", base: 88, time: 4800 },
+          { name: "Раф цитрусовый", base: 105, time: 5300 }
+        ]
+      }
+    ];
+
+    const defaultSave = () => ({
+      coins: 0,
+      machineLevel: 1,
+      unlockedStage: 1,
+      soundOn: true
+    });
+
+    let save = defaultSave();
+    try {
+      const local = localStorage.getItem(SAVE_KEY);
+      if (local) save = { ...defaultSave(), ...JSON.parse(local) };
+    } catch {}
+
+    function haptic(style = "light") {
+      try {
+        tg?.HapticFeedback?.impactOccurred(style);
+      } catch {}
+    }
+
+    function saveProgress() {
+      const serialized = JSON.stringify(save);
+      try { localStorage.setItem(SAVE_KEY, serialized); } catch {}
+      if (tg?.CloudStorage?.setItem) {
+        tg.CloudStorage.setItem(SAVE_KEY, serialized, () => {});
+      }
+    }
+
+    function loadCloudProgress(cb) {
+      if (tg?.CloudStorage?.getItem) {
+        tg.CloudStorage.getItem(SAVE_KEY, (err, value) => {
+          if (!err && value) {
+            try {
+              const parsed = JSON.parse(value);
+              save = { ...defaultSave(), ...parsed };
+              try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+            } catch {}
+          }
+          cb();
+        });
+      } else {
+        cb();
+      }
+    }
+
+    let audioCtx = null;
+    function playTone(type) {
+      if (!save.soundOn) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const map = {
+        serve: [520, 780, 0.11],
+        miss: [230, 125, 0.18],
+        upgrade: [440, 680, 0.17],
+        win: [523, 784, 0.28]
+      };
+      const [f1, f2, dur] = map[type] || [440, 550, 0.1];
+      osc.type = type === "miss" ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(f1, now);
+      osc.frequency.exponentialRampToValueAtTime(f2, now + dur * 0.85);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    // Рекламный провайдер (Adsgram -> fallback для теста)
+    let adController = null;
+    if (ADS_CONFIG.adsgramBlockId && window.Adsgram?.init) {
+      adController = window.Adsgram.init({ blockId: String(ADS_CONFIG.adsgramBlockId) });
+    }
+
+    let adCooldown = 0;
+    let adBusy = false;
+
+    async function triggerRewardedAd(rewardAmount, contextLabel) {
+      if (adCooldown > 0 || adBusy) return;
+      adBusy = true;
+      updateAdButtons();
+
+      try {
+        if (adController) {
+          await adController.show();
+        }
+        save.coins += rewardAmount;
+        if (running) shiftEarned += rewardAmount;
+        adCooldown = 20;
+        saveProgress();
+        haptic("medium");
+        playTone("upgrade");
+
+        const msg = adController
+          ? `Награда за просмотр рекламы: +${rewardAmount} ₽ (${contextLabel}).`
+          : `Тестовый бонус (без подключённого blockId): +${rewardAmount} ₽ (${contextLabel}).`;
+
+        if (running) {
+          document.getElementById("statusLog").textContent = msg;
+          renderGame();
+        } else {
+          renderMenu();
+        }
+      } catch {
+        if (running) {
+          document.getElementById("statusLog").textContent = "Просмотр рекламы не завершён — награда не начислена.";
+        }
+      } finally {
+        adBusy = false;
+        updateAdButtons();
+      }
+    }
+
+    function updateAdButtons() {
+      const menuAdBtn = document.getElementById("menuAdBtn");
+      const shiftAdBtn = document.getElementById("inShiftAdBtn");
+      const labelMenu = adCooldown > 0 ? `Реклама через ${Math.ceil(adCooldown)}с` : "Бонус +80 ₽ (реклама)";
+      const labelShift = adCooldown > 0 ? `Реклама через ${Math.ceil(adCooldown)}с` : "Бонус +60 ₽ (реклама)";
+      menuAdBtn.textContent = labelMenu;
+      shiftAdBtn.textContent = labelShift;
+      menuAdBtn.disabled = adCooldown > 0 || adBusy;
+      shiftAdBtn.disabled = adCooldown > 0 || adBusy;
+    }
+
+    let activeStage = STAGES[0];
+    let shiftEarned = 0;
+    let rep = 100;
+    let timeRemaining = 45;
+    let order = null;
+    let patienceLeft = 1;
+    let patienceMax = 1;
+    let loopId = null;
+    let running = false;
+
+    const menuScreen = document.getElementById("menuScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const resultScreen = document.getElementById("resultScreen");
+    const menuBtn = document.getElementById("menuBtn");
+
+    function getMult() { return +(1 + (save.machineLevel - 1) * 0.25).toFixed(2); }
+    function getUpgradeCost() { return 80 * save.machineLevel; }
+
+    function showScreen(screen) {
+      [menuScreen, gameScreen, resultScreen].forEach((s) => s.classList.remove("active"));
+      screen.classList.add("active");
+      menuBtn.style.display = screen === gameScreen ? "inline-block" : "none";
+
+      if (tg?.BackButton) {
+        if (screen === menuScreen) tg.BackButton.hide();
+        else tg.BackButton.show();
+      }
+    }
+
+    function renderMenu() {
+      document.getElementById("menuCoins").textContent = `${save.coins} ₽`;
+      document.getElementById("menuMachine").textContent = `Ур. ${save.machineLevel}`;
+      document.getElementById("menuStages").textContent = `${save.unlockedStage} / ${STAGES.length}`;
+      document.getElementById("soundBtn").textContent = `Звук: ${save.soundOn ? "Вкл" : "Выкл"}`;
+
+      const list = document.getElementById("stageList");
+      list.innerHTML = "";
+      STAGES.forEach((st) => {
+        const unlocked = st.id <= save.unlockedStage;
+        const row = document.createElement("div");
+        row.className = `stage-card ${unlocked ? "" : "locked"}`;
+        row.innerHTML = `
+          <div>
+            <div class="stage-title">${st.name}</div>
+            <div class="stage-meta">${st.duration} сек · План ${st.goal} ₽</div>
+          </div>
+          <button class="icon-btn" ${unlocked ? "" : "disabled"}>${unlocked ? "Играть" : "Закрыто"}</button>
+        `;
+        if (unlocked) row.querySelector("button").addEventListener("click", () => startStage(st.id));
+        list.appendChild(row);
+      });
+
+      const upgBtn = document.getElementById("menuUpgradeBtn");
+      upgBtn.textContent = `Апгрейд (${getUpgradeCost()} ₽)`;
+      upgBtn.disabled = save.coins < getUpgradeCost();
+      updateAdButtons();
+    }
+
+    function pickOrder() {
+      const pool = activeStage.drinks;
+      const item = pool[Math.floor(Math.random() * pool.length)];
+      patienceMax = Math.round(item.time * activeStage.patienceMult);
+      patienceLeft = patienceMax;
+      order = { name: item.name, pay: Math.round(item.base * getMult()) };
+    }
+
+    function startStage(id) {
+      activeStage = STAGES.find((s) => s.id === id) || STAGES[0];
+      shiftEarned = 0;
+      rep = 100;
+      timeRemaining = activeStage.duration;
+      running = true;
+      pickOrder();
+      showScreen(gameScreen);
+      document.getElementById("statusLog").textContent = "Смена началась!";
+      renderGame();
+
+      clearInterval(loopId);
+      loopId = setInterval(() => {
+        if (!running) return;
+        timeRemaining = Math.max(0, +(timeRemaining - 0.1).toFixed(1));
+        if (adCooldown > 0) {
+          adCooldown = Math.max(0, +(adCooldown - 0.1).toFixed(1));
+          updateAdButtons();
+        }
+        patienceLeft -= 100;
+
+        if (patienceLeft <= 0) {
+          rep = Math.max(0, rep - 20);
+          haptic("heavy");
+          playTone("miss");
+          document.getElementById("statusLog").textContent = `Клиент ушёл (${order.name}). Репутация -20%.`;
+          pickOrder();
+        }
+
+        if (rep <= 0 || timeRemaining <= 0) {
+          finishShift();
+          return;
+        }
+        renderGame();
+      }, 100);
+    }
+
+    function finishShift() {
+      running = false;
+      clearInterval(loopId);
+      const passed = rep > 0 && shiftEarned >= activeStage.goal;
+      let openedNext = false;
+      if (passed && activeStage.id === save.unlockedStage && activeStage.id < STAGES.length) {
+        save.unlockedStage += 1;
+        openedNext = true;
+        saveProgress();
+      }
+      playTone(passed ? "win" : "miss");
+      document.getElementById("resultTitle").textContent = passed ? "План выполнен!" : "Смена не засчитана";
+      document.getElementById("resultDesc").textContent =
+        `Выручка: ${shiftEarned} ₽ из ${activeStage.goal} ₽. Репутация: ${rep}%.` +
+        (openedNext ? " Открыт следующий этап!" : "");
+      showScreen(resultScreen);
+    }
+
+    function renderGame() {
+      document.getElementById("shiftTimer").textContent = `${Math.ceil(timeRemaining)}с`;
+      document.getElementById("shiftEarned").textContent = `${shiftEarned} ₽`;
+      document.getElementById("shiftRep").textContent = `${rep}%`;
+      document.getElementById("shiftCoins").textContent = `${save.coins} ₽`;
+
+      document.getElementById("stageLabel").textContent = activeStage.name;
+      document.getElementById("goalText").textContent = `План: ${shiftEarned} / ${activeStage.goal} ₽`;
+      document.getElementById("goalBar").style.width = `${Math.min(100, (shiftEarned / activeStage.goal) * 100)}%`;
+
+      document.getElementById("drinkName").textContent = order.name;
+      document.getElementById("drinkPay").textContent = `+${order.pay} ₽`;
+
+      const pPct = Math.max(0, (patienceLeft / patienceMax) * 100);
+      const pBar = document.getElementById("patienceBar");
+      pBar.style.width = `${pPct}%`;
+      pBar.style.background = pPct > 45 ? "var(--ok)" : pPct > 22 ? "var(--warn)" : "var(--bad)";
+
+      const upgBtn = document.getElementById("inShiftUpgradeBtn");
+      upgBtn.textContent = `Апгрейд (${getUpgradeCost()} ₽)`;
+      upgBtn.disabled = save.coins < getUpgradeCost();
+      document.getElementById("bonusMult").textContent = `Машина ур.${save.machineLevel} (x${getMult()})`;
+      updateAdButtons();
+    }
+
+    function buyUpgrade() {
+      const cost = getUpgradeCost();
+      if (save.coins < cost) return;
+      save.coins -= cost;
+      save.machineLevel += 1;
+      saveProgress();
+      haptic("medium");
+      playTone("upgrade");
+      if (running) {
+        const baseDrink = activeStage.drinks.find((d) => d.name === order.name);
+        if (baseDrink) order.pay = Math.round(baseDrink.base * getMult());
+        document.getElementById("statusLog").textContent = `Машина улучшена до ур. ${save.machineLevel}!`;
+        renderGame();
+      } else {
+        renderMenu();
+      }
+    }
+
+    document.getElementById("serveBtn").addEventListener("click", () => {
+      if (!running || !order) return;
+      save.coins += order.pay;
+      shiftEarned += order.pay;
+      saveProgress();
+      haptic("light");
+      playTone("serve");
+      document.getElementById("statusLog").textContent = `Выдан «${order.name}»: +${order.pay} ₽`;
+      pickOrder();
+      renderGame();
+    });
+
+    document.getElementById("inShiftUpgradeBtn").addEventListener("click", buyUpgrade);
+    document.getElementById("menuUpgradeBtn").addEventListener("click", buyUpgrade);
+
+    document.getElementById("menuAdBtn").addEventListener("click", () => triggerRewardedAd(80, "меню"));
+    document.getElementById("inShiftAdBtn").addEventListener("click", () => triggerRewardedAd(60, "смена"));
+
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      save.soundOn = !save.soundOn;
+      saveProgress();
+      document.getElementById("soundBtn").textContent = `Звук: ${save.soundOn ? "Вкл" : "Выкл"}`;
+      if (save.soundOn) playTone("serve");
+    });
+
+    function goMenu() {
+      running = false;
+      clearInterval(loopId);
+      renderMenu();
+      showScreen(menuScreen);
+    }
+
+    menuBtn.addEventListener("click", goMenu);
+    document.getElementById("backMenuBtn").addEventListener("click", goMenu);
+    document.getElementById("retryBtn").addEventListener("click", () => startStage(activeStage.id));
+    tg?.BackButton?.onClick(() => {
+      if (running || resultScreen.classList.contains("active")) goMenu();
+    });
+
+    loadCloudProgress(() => renderMenu());
+  </script>
+</body>
+</html>
